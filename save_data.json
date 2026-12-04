@@ -1,0 +1,14 @@
+[
+  {
+    "name": "海莉",
+    "like": 10,
+    "hunger": 2,
+    "bored": 3
+  },
+  {
+    "name": "亚历克斯",
+    "like": 0,
+    "hunger": 2,
+    "bored": 3
+  }
+]
