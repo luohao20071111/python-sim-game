@@ -7,20 +7,24 @@ from schedule import Schedule
 SAVE_FILE = "save_data.json"
 
 def save_game(resident_list):
-    """保存全部居民数据到json"""
-    save_list = []
+    """保存全部居民数据+当前游戏时段"""
+    save_data = {
+        "period_idx":time_system.get_index(),#保存时间段下标
+        "residents":[]
+    }
     for res in resident_list:
-        save_list.append (res.get_status())
+        save_data["residents"].append (res.get_status())
     with open(SAVE_FILE,"w",encoding="utf-8") as f:
-        json.dump(save_list,f,ensure_ascii=False,indent=2)
+        json.dump(save_data,f,ensure_ascii=False,indent=2)
     print(">>> 存档保存成功！")
 def load_game():
-    """读取存档，文件不存在返回None"""
+    """读取存档，包含居民+游戏时段"""
     if not os.path.exists(SAVE_FILE):
         return None
     try:
         with open(SAVE_FILE,"r",encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        return data
     except json.JSONDecodeError:
         print(">>> 存档文件损坏，将开启新游戏")
         return None
@@ -34,16 +38,25 @@ def create_residents():
 def show_resident_list(res_list,now_period):
     print("\n---居民列表---")
     for idx, r in enumerate(res_list):
-        print(f"{idx+1},{r.name} {r.get_like_level()} | 好感：{r.like} | 饥饿：{r.hunger} | 无聊：{r.bored}   {r.talk(now_period).split('【')[-1]}")
+        print(f"{idx+1}|{r.name} {r.get_like_level()} | 好感：{r.like} | 饥饿：{r.hunger} | 无聊：{r.bored} {r.get_status_tip()} {r.talk(now_period).split('【')[-1]}")
 
 def main():
     residents = create_residents()
     time_system = Schedule()
     save_data = load_game()
     if save_data is not None:
-        for i, data in enumerate(save_data):
-            if i < len(residents):
-                residents[i].load_status(data)
+        #新版存档是字典，包含时段+居民
+        if isinstance(save_data,dict) and "residents" in save_data:
+            for i, data in enumerate(save_data["residents"]):
+                if i < len(residents):
+                    residents[i].load_status(data)
+            #恢复存档里保存的时间段
+            time_system.set_index(save_data["period_idx"])
+        else:
+            #兼容旧版本存档（旧版本是列表）
+            for i,data in enumerate(save_data):
+                if i < len(residents):
+                    residents[i].load_status(data)
 
     #设置示例任务
     task1 = Task("采集野果","帮海莉采集野果",15)
@@ -75,8 +88,12 @@ def main():
             try:
                 sel = int(input("选择赠送礼物的居民编号：")) - 1
                 if 0 <= sel < len(residents):
+                    old_like = residents[sel].like
                     residents[sel].add_like(10)
-                    print(f"赠送礼物成功，当前好感 {residents[sel].like}")
+                    real_add = residents[sel].like - old_like
+                    print(f"赠送礼物成功！好感 +{real_add}，当前好感 {residents[sel].like}")
+                    if residents[sel].like >= 100:
+                        print("该居民好感已满！")
                 else:
                     print("编号超出范围")
             except ValueError:
@@ -87,8 +104,12 @@ def main():
             confirm = input("是否完成该任务？ y/n：").strip().lower()
             if confirm == "y":
                 like_get = task1.finish()
+                old_like = residents[0].like
                 residents[0].add_like(like_get)
-                print(f"任务完成！海莉好感 +{like_get}")
+                real_add = residents[0].like - old_like
+                print(f"任务完成！海莉好感 +{real_add}，当前好感：{residents[0].like}")
+                if residents[0].like >= 100:
+                    print("该居民好感已满！")
 
         elif op == "5":
             save_game(residents)

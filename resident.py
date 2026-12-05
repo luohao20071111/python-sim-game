@@ -50,9 +50,12 @@ class Resident:
             return "【亲密】"
 
     def update_need(self):
-        """时间流逝，提升饥饿、无聊"""
+        """时间流逝，饥饿无聊变化，增加衰减"""
         self.hunger += 1
         self.bored += 1
+        #每轮时间流转，小幅衰减
+        self.hunger = max(0,self.hunger - 1)
+        self.bored = max(0,self.bored - 1)
 
     def get_status(self):
         """返回居民状态字典，用于存档"""
@@ -67,3 +70,11 @@ class Resident:
         self.like = data["like"]
         self.hunger = data["hunger"]
         self.bored = data["bored"]
+
+    def get_status_tip(self):
+        tip_list = []
+        if self.hunger >= 5:
+            tip_list.append("【饥饿】")
+        if self.bored >= 5:
+            tip_list.append("【无聊】")
+        return " ".join(tip_list)
