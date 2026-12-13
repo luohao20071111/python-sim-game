@@ -6,7 +6,7 @@ from schedule import Schedule
 
 SAVE_FILE = "save_data.json"
 
-def save_game(resident_list):
+def save_game(resident_list,time_system):
     """保存全部居民数据+当前游戏时段"""
     save_data = {
         "period_idx":time_system.get_index(),#保存时间段下标
@@ -112,10 +112,10 @@ def main():
                     print("该居民好感已满！")
 
         elif op == "5":
-            save_game(residents)
+            save_game(residents,time_system)
 
         elif op == "6":
-            save_game(residents)
+            save_game(residents,time_system)
             print("游戏已存档，程序退出。")
             break
         else:
